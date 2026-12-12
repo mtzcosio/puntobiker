@@ -1204,3 +1204,14 @@ img.insignia-dibujo { object-fit: contain; }
 .parche-visor-nav { display: flex; align-items: center; justify-content: space-between; gap: .75rem; width: 100%; margin-top: 1rem; padding-top: 1rem; border-top: 1px solid var(--borde); }
 .parche-visor-posicion { color: var(--texto-suave); font-size: .85rem; font-weight: 700; }
 .parche-visor [hidden] { display: none; }
+
+/* ---------- Hora del servidor (pantalla del 2FA) ---------- */
+.reloj-servidor { margin: 1rem 0 0; padding: .75rem 1rem; border: 1px solid var(--borde); border-radius: var(--radio-chico, 8px); background: var(--superficie-2); }
+.reloj-servidor p { margin: 0; }
+.reloj-servidor p + p { margin-top: .35rem; font-size: .85rem; }
+.reloj-etiqueta { display: flex; align-items: center; gap: .35rem; margin-bottom: .2rem; font-size: .72rem; font-weight: 800; letter-spacing: 1px; text-transform: uppercase; color: var(--texto-suave); }
+.reloj-etiqueta .icono { width: 15px; height: 15px; color: var(--primario-texto); }
+.reloj-hora { font-variant-numeric: tabular-nums; font-size: 1.05rem; }
+.reloj-cerca { border-color: var(--aviso); }
+.reloj-fuera { border-color: var(--error); }
+.reloj-fuera .reloj-diferencia { color: var(--error); font-weight: 700; }

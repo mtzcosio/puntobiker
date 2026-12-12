@@ -93,6 +93,7 @@ function vista_perfil(array $usuario): array
             <?= campo('codigo', 'Código', 'text', '', ['required' => true, 'inputmode' => 'numeric', 'pattern' => '[0-9]{6}', 'maxlength' => 6, 'autocomplete' => 'one-time-code', 'autofocus' => true]) ?>
             <button type="submit" class="boton">Activar 2FA</button>
         </form>
+        <?= totp_reloj_html() ?>
         <form method="post" action="<?= $accion ?>" class="formulario-en-linea">
             <?= $csrf ?>
             <input type="hidden" name="accion" value="2fa_cancelar">

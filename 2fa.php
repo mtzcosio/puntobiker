@@ -22,6 +22,7 @@ pagina_inicio('Verificación en dos pasos', ['privada' => true]);
         <?= campo('codigo', 'Código', 'text', '', ['required' => true, 'autocomplete' => 'one-time-code', 'inputmode' => 'text', 'maxlength' => 12, 'autofocus' => true, 'spellcheck' => 'false']) ?>
         <button type="submit" class="boton boton-bloque">Verificar</button>
     </form>
+    <?= totp_reloj_html() ?>
     <p class="enlaces-pie"><a href="<?= e(url('login.php')) ?>">Cancelar</a></p>
 </section>
 <?php

@@ -207,3 +207,21 @@ function totp_verificar_usuario(array $usuario, string $codigo): ?string
     }
     return totp_respaldo_consumir($id, $codigo) ? 'respaldo' : null;
 }
+
+/**
+ * Hora del servidor para la pantalla del 2FA: los códigos dependen del reloj y fallan con más
+ * de TOTP_PASO × TOTP_VENTANA segundos de diferencia. app.js la hace avanzar y compara con el
+ * reloj del dispositivo que ve la página ([data-reloj-servidor] = milisegundos Unix).
+ */
+function totp_reloj_html(): string
+{
+    $ahora = microtime(true);
+    $tolerancia = TOTP_PASO * TOTP_VENTANA;
+    return '<div class="reloj-servidor" data-reloj-servidor="' . (int) round($ahora * 1000) . '" data-reloj-tolerancia="' . $tolerancia . '">'
+        . '<p><span class="reloj-etiqueta">' . icono('reloj') . ' Hora del servidor</span> '
+        . '<strong class="reloj-hora" data-reloj-hora>' . e(date('d/m/Y H:i:s', (int) $ahora)) . '</strong> '
+        . '<small class="texto-suave">' . e(date('T', (int) $ahora)) . ' · ' . e(gmdate('H:i:s', (int) $ahora)) . ' UTC</small></p>'
+        . '<p class="reloj-diferencia texto-suave" data-reloj-diferencia>Compárala con la hora de tu celular: si difieren más de ' . $tolerancia
+        . ' segundos, el código no coincidirá. Activa la hora automática en tu celular.</p>'
+        . '</div>';
+}

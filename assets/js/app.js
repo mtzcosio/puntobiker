@@ -387,3 +387,36 @@
     if (origen) { origen.focus(); }
   });
 })();
+
+// Hora del servidor en la pantalla del 2FA: avanza cada segundo y avisa si el reloj de este
+// dispositivo difiere del servidor (los códigos TOTP fallan si la diferencia pasa la tolerancia).
+(function () {
+  'use strict';
+  document.querySelectorAll('[data-reloj-servidor]').forEach(function (caja) {
+    var servidor = parseInt(caja.getAttribute('data-reloj-servidor'), 10);
+    var tolerancia = parseInt(caja.getAttribute('data-reloj-tolerancia'), 10) || 30;
+    if (!servidor) { return; }
+    var desfase = Date.now() - servidor; // positivo: este dispositivo va adelantado
+    var hora = caja.querySelector('[data-reloj-hora]');
+    var aviso = caja.querySelector('[data-reloj-diferencia]');
+    var formato;
+    try {
+      formato = new Intl.DateTimeFormat('es-MX', { timeZone: 'America/Mexico_City', day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false });
+    } catch (e) { formato = null; }
+    function pintar() {
+      if (formato && hora) { hora.textContent = formato.format(new Date(Date.now() - desfase)).replace(',', ''); }
+    }
+    pintar();
+    setInterval(pintar, 1000);
+    if (aviso) {
+      var segundos = Math.round(desfase / 1000);
+      if (Math.abs(segundos) <= 2) {
+        aviso.textContent = 'Este dispositivo está en hora con el servidor. Revisa también que tu celular tenga la hora automática.';
+      } else {
+        aviso.textContent = 'Este dispositivo va ' + Math.abs(segundos) + ' s ' + (segundos > 0 ? 'adelantado' : 'atrasado') + ' respecto al servidor.' +
+          (Math.abs(segundos) > tolerancia ? ' Si tu celular está igual, el código no coincidirá: activa la hora automática.' : ' Está dentro de la tolerancia de ' + tolerancia + ' s.');
+        caja.classList.add(Math.abs(segundos) > tolerancia ? 'reloj-fuera' : 'reloj-cerca');
+      }
+    }
+  });
+})();
