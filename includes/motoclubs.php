@@ -445,6 +445,68 @@ function motoclub_cambiar_estatus(int $id, array $actor, string $nuevo, string $
     return null;
 }
 
+/** Lo que se pierde al eliminar un club (para avisarlo antes). */
+function motoclub_impacto_eliminar(int $id): array
+{
+    $st = db()->prepare("SELECT
+            (SELECT COUNT(*) FROM integrantes WHERE motoclub_id = ? AND eliminado = 0 AND estatus = 'activo') AS integrantes,
+            (SELECT COUNT(*) FROM integrantes WHERE motoclub_id = ? AND eliminado = 0 AND estatus = 'activo' AND usuario_id IS NOT NULL) AS cuentas,
+            (SELECT COUNT(*) FROM insignias_otorgadas WHERE motoclub_id = ? AND eliminado = 0) AS parches");
+    $st->execute([$id, $id, $id]);
+    return array_map('intval', $st->fetch());
+}
+
+/**
+ * Elimina un motoclub (solo superadmin; borrado lógico, en cualquier estatus).
+ * Sus integrantes se dan de baja y se eliminan: las cuentas quedan libres para otro
+ * club y, si eran del club (Administrador, Oficial de Ruta, Miembro), vuelven a
+ * Prospecto con sus sesiones cerradas. La liga se libera, la ficha, el directorio,
+ * la vitrina y los QR de emergencia dejan de mostrarse. Expedientes, motos y
+ * participaciones quedan en la BD (borrado lógico) pero ya no son accesibles.
+ */
+function motoclub_eliminar(int $id, array $actor): ?string
+{
+    if (!reglas_es_superadmin($actor)) {
+        return 'Solo un superadmin puede eliminar motoclubs.';
+    }
+    $pdo = db();
+    $pdo->beginTransaction();
+    try {
+        $club = motoclub_obtener($id, true);
+        if ($club === null) {
+            $pdo->rollBack();
+            return 'El motoclub no existe.';
+        }
+        $st = $pdo->prepare("SELECT i.id, i.usuario_id, i.estatus, r.clave AS rol_clave, r.es_admin
+                FROM integrantes i LEFT JOIN usuarios u ON u.id = i.usuario_id AND u.eliminado = 0 LEFT JOIN roles r ON r.id = u.rol_id
+                WHERE i.motoclub_id = ? AND i.eliminado = 0 FOR UPDATE");
+        $st->execute([$id]);
+        $integrantes = $st->fetchAll();
+        foreach ($integrantes as $i) {
+            if ($i['estatus'] === 'activo' && $i['usuario_id'] !== null && (int) $i['es_admin'] !== 1
+                && in_array((string) $i['rol_clave'], [...INTEGRANTE_ROLES_GESTIONABLES, MOTOCLUB_ROL_ADMINISTRADOR], true)) {
+                integrante_cambiar_rol((int) $i['usuario_id'], INTEGRANTE_ROL_BAJA, $actor);
+            }
+            if ($i['estatus'] === 'activo') {
+                expediente_historial_registrar((int) $i['id'], $id, 'baja', 'Baja: el motoclub se eliminó del portal', (int) $actor['id']);
+            }
+        }
+        $pdo->prepare("UPDATE integrantes SET estatus = 'inactivo', eliminado = 1, correo_invitacion = '', invitacion_hash = NULL, invitacion_vence = NULL,
+                usuario_modificacion = ?, fecha_modificacion = NOW() WHERE motoclub_id = ? AND eliminado = 0")
+            ->execute([$actor['id'], $id]);
+        $pdo->prepare('UPDATE motoclubs SET eliminado = 1, slug = NULL, usuario_modificacion = ?, fecha_modificacion = NOW() WHERE id = ?')
+            ->execute([$actor['id'], $id]);
+        $pdo->commit();
+    } catch (Throwable $e) {
+        if ($pdo->inTransaction()) {
+            $pdo->rollBack();
+        }
+        throw $e;
+    }
+    auditoria_registrar('motoclub_eliminado', 'motoclubs', $id, motoclub_para_auditoria($club), ['eliminado' => true, 'integrantes' => count($integrantes)]);
+    return null;
+}
+
 /**
  * Edita los datos generales de un club (la administración del portal).
  *

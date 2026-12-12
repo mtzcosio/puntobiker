@@ -289,6 +289,23 @@ function integrante_baja(array $club, array $actor, int $id): ?string
     return null;
 }
 
+/**
+ * Al eliminar una cuenta: si era integrante activo de un club, queda dado de baja
+ * (su expediente sigue en el club como integrante inactivo, sin cuenta). Corre dentro
+ * de la transacción de auth/usuarios.php.
+ */
+function integrante_baja_por_cuenta_eliminada(int $usuarioId, array $actor): ?int
+{
+    $integrante = motoclub_integrante_de_usuario($usuarioId);
+    if ($integrante === null) {
+        return null;
+    }
+    db()->prepare("UPDATE integrantes SET estatus = 'inactivo', usuario_id = NULL, usuario_modificacion = ?, fecha_modificacion = NOW() WHERE id = ?")
+        ->execute([$actor['id'], $integrante['id']]);
+    expediente_historial_registrar((int) $integrante['id'], (int) $integrante['motoclub_id'], 'baja', 'Baja: su cuenta se eliminó del portal', (int) $actor['id']);
+    return (int) $integrante['motoclub_id'];
+}
+
 /** Reactiva a un integrante dado de baja (si su cuenta no pertenece ya a otro club). */
 function integrante_reactivar(array $club, array $actor, int $id): ?string
 {

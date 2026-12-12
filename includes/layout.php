@@ -118,6 +118,7 @@ function icono_trazo(string $nombre): string
         'whatsapp' => '<path d="M3.5 20.5l1.3-4.6A8.5 8.5 0 1112 20.5a8.4 8.4 0 01-4-1z"/><path d="M9 8.5c0 3.5 3 6.5 6.5 6.5l1-1.6-2-1-1 .9a4.5 4.5 0 01-2.3-2.3l.9-1-1-2z"/>',
         'compartir' => '<circle cx="18" cy="5.5" r="2.5"/><circle cx="6" cy="12" r="2.5"/><circle cx="18" cy="18.5" r="2.5"/><path d="M8.2 10.8l7.6-4.1M8.2 13.2l7.6 4.1"/>',
         'calendario' => '<rect x="3.5" y="5" width="17" height="15" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4"/>',
+        'basura' => '<path d="M4 7h16M9.5 7V4.5h5V7"/><path d="M6 7l1 13h10l1-13"/><path d="M10 11v5.5M14 11v5.5"/>',
         // Genéricos para redes sociales (sin logotipos de marca): ver ICONO_ALIAS.
         'camara' => '<rect x="3" y="7" width="18" height="13" rx="2"/><path d="M8.5 7l1.5-2.5h4L15.5 7"/><circle cx="12" cy="13.5" r="3.5"/>',
         'video' => '<rect x="3" y="4.5" width="18" height="12.5" rx="2"/><path d="M10.5 8.2v5.1l4.3-2.55z"/><path d="M8 20.5h8"/>',
@@ -157,6 +158,37 @@ function aviso(string $tipo, string $texto): string
     $iconos = ['exito' => 'exito', 'error' => 'error', 'aviso' => 'alerta', 'info' => 'info'];
     return '<div class="aviso aviso-' . $tipo . '" role="' . ($tipo === 'error' ? 'alert' : 'status') . '">'
         . icono($iconos[$tipo]) . '<span>' . e($texto) . '</span></div>';
+}
+
+/**
+ * Bloque «Eliminar» de una página de detalle de la administración: explica qué pasa
+ * y pide escribir ELIMINAR (además del confirm del navegador). El endpoint debe
+ * comprobarlo con validar_confirmacion_eliminar($_POST['confirmar']).
+ *
+ * @param list<string> $consecuencias  qué se borra o cambia (texto plano)
+ */
+function bloque_eliminar(string $accionUrl, int $id, string $que, string $nombre, array $consecuencias, string $accion = 'eliminar'): string
+{
+    $campo = 'confirmar_eliminar_' . $id;
+    $html = '<section class="bloque bloque-eliminar" aria-labelledby="t-eliminar">'
+        . '<h2 id="t-eliminar">Eliminar ' . e($que) . '</h2>';
+    if ($consecuencias !== []) {
+        $html .= '<ul class="eliminar-consecuencias">';
+        foreach ($consecuencias as $c) {
+            $html .= '<li>' . e($c) . '</li>';
+        }
+        $html .= '</ul>';
+    }
+    $html .= '<p class="texto-suave">No se puede deshacer desde el portal. Queda en la bitácora de auditoría.</p>'
+        . '<form method="post" action="' . e($accionUrl) . '" class="formulario formulario-en-linea" data-confirmar="' . e('¿Eliminar «' . $nombre . '»? No se puede deshacer.') . '">'
+        . csrf_campo()
+        . '<input type="hidden" name="accion" value="' . e($accion) . '">'
+        . '<input type="hidden" name="id" value="' . $id . '">'
+        . '<div class="campo"><label for="' . $campo . '">Escribe ' . VALIDAR_PALABRA_ELIMINAR . ' para confirmar</label>'
+        . '<input id="' . $campo . '" type="text" name="confirmar" required autocomplete="off" spellcheck="false" maxlength="20" pattern="\\s*[Ee][Ll][Ii][Mm][Ii][Nn][Aa][Rr]\\s*"></div>'
+        . '<button type="submit" class="boton boton-peligro">' . icono('basura') . ' Eliminar ' . e($que) . '</button>'
+        . '</form></section>';
+    return $html;
 }
 
 /**

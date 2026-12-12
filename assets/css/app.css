@@ -1215,3 +1215,10 @@ img.insignia-dibujo { object-fit: contain; }
 .reloj-cerca { border-color: var(--aviso); }
 .reloj-fuera { border-color: var(--error); }
 .reloj-fuera .reloj-diferencia { color: var(--error); font-weight: 700; }
+
+/* Eliminar (administración): bloque con borde de error, consecuencias y confirmación escrita */
+.bloque-eliminar { border-color: color-mix(in srgb, var(--error) 45%, transparent); }
+.bloque-eliminar > h2 { color: var(--error); }
+.eliminar-consecuencias { margin: 0 0 .75rem; padding-left: 1.2rem; }
+.eliminar-consecuencias li { margin: .25rem 0; }
+.bloque-eliminar .formulario-en-linea { align-items: flex-end; gap: .75rem; flex-wrap: wrap; }

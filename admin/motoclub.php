@@ -3,7 +3,7 @@ declare(strict_types=1);
 
 require __DIR__ . '/../includes/bootstrap.php';
 
-Auth::requirePermiso('motoclubs.gestionar');
+$actor = Auth::requirePermiso('motoclubs.gestionar');
 
 $id = get_entero('id');
 $club = $id > 0 ? motoclub_obtener($id) : null;
@@ -173,6 +173,15 @@ pagina_inicio('Motoclub: ' . $club['nombre'], ['zona' => 'admin', 'actual' => 'm
         </table>
     </div>
 </section>
+<?php endif; ?>
+<?php if (reglas_es_superadmin($actor)): ?>
+    <?php $impacto = motoclub_impacto_eliminar($id); ?>
+    <?= bloque_eliminar(url('auth/motoclubs.php'), $id, 'motoclub', (string) $club['nombre'], [
+        'Su ficha pública, su liga /' . ($club['slug'] ?? '') . ', su QR y su lugar en el directorio dejan de existir.',
+        $impacto['integrantes'] . ' integrante(s) activo(s) quedan dados de baja; ' . $impacto['cuentas'] . ' cuenta(s) vuelven a Prospecto y quedan libres para unirse a otro club.',
+        'Los expedientes, fichas de emergencia y motos dejan de ser accesibles y los QR de emergencia dejan de funcionar.',
+        $impacto['parches'] . ' parche(s) ganado(s) dejan de mostrarse en la vitrina y en la tabla de clubes.',
+    ]) ?>
 <?php endif; ?>
 <?php
 pagina_fin();

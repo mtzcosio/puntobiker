@@ -8,7 +8,7 @@ require __DIR__ . '/../includes/bootstrap.php';
  * ?nuevo=1 agrega, ?id=N edita. Sin imagen propia se dibujan con forma, color e icono.
  */
 
-Auth::requirePermiso('retos.gestionar');
+$actor = Auth::requirePermiso('retos.gestionar');
 
 $insignias = insignia_listar();
 $id = get_entero('id');
@@ -74,14 +74,13 @@ pagina_inicio('Parches e insignias', ['zona' => 'admin', 'actual' => 'insignias'
             <span class="texto-suave" data-aviso-cambios hidden>Tienes cambios sin guardar.</span>
         </div>
     </form>
-    <?php if ($insignia !== null): ?>
-        <form method="post" action="<?= e(url('auth/insignias.php')) ?>" class="formulario-en-linea" data-confirmar="¿Eliminar el parche «<?= e($insignia['nombre']) ?>»?">
-            <?= csrf_campo() ?>
-            <input type="hidden" name="accion" value="eliminar">
-            <input type="hidden" name="id" value="<?= (int) $insignia['id'] ?>">
-            <button type="submit" class="boton boton-secundario boton-chico">Eliminar parche</button>
-            <small class="texto-suave">Solo si nunca se otorgó ni lo usa un evento o reto.</small>
-        </form>
+    <?php if ($insignia !== null && reglas_es_superadmin($actor)): ?>
+        <?php $uso = insignia_uso((int) $insignia['id']); ?>
+        <?= bloque_eliminar(url('auth/insignias.php'), (int) $insignia['id'], 'parche', (string) $insignia['nombre'], [
+            $uso['otorgadas'] > 0 ? 'Se otorgó ' . $uso['otorgadas'] . ' vez(ces): se retira de todas las vitrinas.' : 'Nunca se ha otorgado.',
+            $uso['retos'] > 0 ? $uso['retos'] . ' evento(s) o reto(s) que lo usan se quedan sin parche (puedes asignarles otro).' : 'Ningún evento o reto lo usa.',
+            'Su imagen propia, si tiene, se borra del portal.',
+        ]) ?>
     <?php endif; ?>
 <?php else: ?>
     <section class="bloque" aria-labelledby="t-insignias">

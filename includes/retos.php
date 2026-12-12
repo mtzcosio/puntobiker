@@ -58,6 +58,15 @@ function insignia_listar(): array
         FROM insignias i WHERE i.eliminado = 0 ORDER BY i.nombre')->fetchAll();
 }
 
+/** Veces otorgado (vigente) y eventos o retos que lo usan. */
+function insignia_uso(int $id): array
+{
+    $st = db()->prepare('SELECT (SELECT COUNT(*) FROM insignias_otorgadas WHERE insignia_id = ? AND eliminado = 0) AS otorgadas,
+        (SELECT COUNT(*) FROM retos WHERE insignia_id = ? AND eliminado = 0) AS retos');
+    $st->execute([$id, $id]);
+    return array_map('intval', $st->fetch());
+}
+
 function insignia_obtener(int $id): ?array
 {
     $st = db()->prepare('SELECT * FROM insignias WHERE id = ? AND eliminado = 0');
@@ -138,23 +147,38 @@ function insignia_guardar(array $actor, int $id, array $datos, mixed $imagen = n
     return ['ok' => true, 'id' => $id];
 }
 
-/** Solo se elimina si nunca se otorgó ni la usa un reto. */
+/**
+ * Elimina un parche (solo superadmin). Si ya se otorgó, se retira de todas las
+ * vitrinas; los eventos y retos que lo usaban quedan sin parche.
+ */
 function insignia_eliminar(array $actor, int $id): ?string
 {
+    if (!reglas_es_superadmin($actor)) {
+        return 'Solo un superadmin puede eliminar parches.';
+    }
     $insignia = insignia_obtener($id);
     if ($insignia === null) {
         return 'El parche no existe.';
     }
-    $st = db()->prepare('SELECT (SELECT COUNT(*) FROM insignias_otorgadas WHERE insignia_id = ?) + (SELECT COUNT(*) FROM retos WHERE insignia_id = ? AND eliminado = 0)');
-    $st->execute([$id, $id]);
-    if ((int) $st->fetchColumn() > 0) {
-        return 'No se puede eliminar: ya se otorgó o un evento o reto lo usa.';
+    $pdo = db();
+    $pdo->beginTransaction();
+    try {
+        $revocados = $pdo->prepare('UPDATE insignias_otorgadas SET eliminado = 1, usuario_modificacion = ?, fecha_modificacion = NOW() WHERE insignia_id = ? AND eliminado = 0');
+        $revocados->execute([$actor['id'], $id]);
+        $retos = $pdo->prepare('UPDATE retos SET insignia_id = NULL, usuario_modificacion = ?, fecha_modificacion = NOW() WHERE insignia_id = ? AND eliminado = 0');
+        $retos->execute([$actor['id'], $id]);
+        $pdo->prepare('UPDATE insignias SET eliminado = 1, usuario_modificacion = ?, fecha_modificacion = NOW() WHERE id = ?')->execute([$actor['id'], $id]);
+        $pdo->commit();
+    } catch (Throwable $e) {
+        if ($pdo->inTransaction()) {
+            $pdo->rollBack();
+        }
+        throw $e;
     }
-    db()->prepare('UPDATE insignias SET eliminado = 1, usuario_modificacion = ?, fecha_modificacion = NOW() WHERE id = ?')->execute([$actor['id'], $id]);
     if (!empty($insignia['imagen'])) {
         archivo_borrar((string) $insignia['imagen']);
     }
-    auditoria_registrar('insignia_eliminada', 'insignias', $id, $insignia, null);
+    auditoria_registrar('insignia_eliminada', 'insignias', $id, $insignia, ['eliminado' => true, 'retirados' => $revocados->rowCount(), 'retos_sin_parche' => $retos->rowCount()]);
     return null;
 }
 
@@ -476,18 +500,54 @@ function reto_cambiar_estatus(array $actor, int $id, string $nuevo): ?string
     return null;
 }
 
-/** Solo borradores sin participaciones. */
+/** Parches otorgados vigentes de un evento o reto. */
+function reto_numero_otorgadas(int $retoId): int
+{
+    $st = db()->prepare('SELECT COUNT(*) FROM insignias_otorgadas WHERE reto_id = ? AND eliminado = 0');
+    $st->execute([$retoId]);
+    return (int) $st->fetchColumn();
+}
+
+/**
+ * Elimina un evento o reto (solo superadmin, en cualquier estatus). Si tiene
+ * participaciones también se eliminan, sus fotos de evidencia se borran del disco
+ * y los parches que otorgó se retiran de las vitrinas.
+ */
 function reto_eliminar(array $actor, int $id): ?string
 {
-    $reto = reto_obtener($id);
-    if ($reto === null) {
-        return 'El evento o reto no existe.';
+    if (!reglas_es_superadmin($actor)) {
+        return 'Solo un superadmin puede eliminar eventos y retos.';
     }
-    if ($reto['estatus'] !== 'borrador' || reto_numero_participaciones($id) > 0) {
-        return 'Solo se eliminan borradores sin participaciones. Si ya se publicó, ciérralo o cancélalo.';
+    $pdo = db();
+    $pdo->beginTransaction();
+    try {
+        $st = $pdo->prepare('SELECT id, titulo, estatus FROM retos WHERE id = ? AND eliminado = 0 FOR UPDATE');
+        $st->execute([$id]);
+        $reto = $st->fetch();
+        if (!$reto) {
+            $pdo->rollBack();
+            return 'El evento o reto no existe.';
+        }
+        $st = $pdo->prepare('SELECT evidencia FROM reto_participaciones WHERE reto_id = ? AND eliminado = 0 AND evidencia IS NOT NULL');
+        $st->execute([$id]);
+        $evidencias = $st->fetchAll(PDO::FETCH_COLUMN);
+        $revocados = $pdo->prepare('UPDATE insignias_otorgadas SET eliminado = 1, usuario_modificacion = ?, fecha_modificacion = NOW() WHERE reto_id = ? AND eliminado = 0');
+        $revocados->execute([$actor['id'], $id]);
+        $retiradas = $pdo->prepare('UPDATE reto_participaciones SET eliminado = 1, evidencia = NULL, usuario_modificacion = ?, fecha_modificacion = NOW() WHERE reto_id = ? AND eliminado = 0');
+        $retiradas->execute([$actor['id'], $id]);
+        $pdo->prepare('UPDATE retos SET eliminado = 1, usuario_modificacion = ?, fecha_modificacion = NOW() WHERE id = ?')->execute([$actor['id'], $id]);
+        $pdo->commit();
+    } catch (Throwable $e) {
+        if ($pdo->inTransaction()) {
+            $pdo->rollBack();
+        }
+        throw $e;
     }
-    db()->prepare('UPDATE retos SET eliminado = 1, usuario_modificacion = ?, fecha_modificacion = NOW() WHERE id = ?')->execute([$actor['id'], $id]);
-    auditoria_registrar('reto_eliminado', 'retos', $id, ['titulo' => $reto['titulo']], null);
+    foreach ($evidencias as $archivo) {
+        moto_foto_borrar((string) $archivo);
+    }
+    auditoria_registrar('reto_eliminado', 'retos', $id, ['titulo' => $reto['titulo'], 'estatus' => $reto['estatus']],
+        ['eliminado' => true, 'participaciones' => $retiradas->rowCount(), 'parches_retirados' => $revocados->rowCount()]);
     return null;
 }
 

@@ -1,6 +1,6 @@
 # Diccionario de datos · Puntobiker
 
-> Archivo generado con `php database/diccionario.php` a partir de `information_schema` de la base `u350294101_puntobikerqa` el 11/12/2026 21:28. **No lo edites a mano:** cambia los `COMMENT` en `database/schema.sql` (y una migración) y vuelve a generarlo.
+> Archivo generado con `php database/diccionario.php` a partir de `information_schema` de la base `u350294101_puntobikerqa` el 12/12/2026 11:21. **No lo edites a mano:** cambia los `COMMENT` en `database/schema.sql` (y una migración) y vuelve a generarlo.
 
 **29 tablas · 398 columnas** · Motor InnoDB · utf8mb4 · Zona horaria de fechas: America/Mexico_City
 
@@ -454,7 +454,7 @@ Catálogo de parches e insignias que se ganan en eventos y retos de ruta. Públi
 | 10 | `fecha_creacion` | `datetime` | No | `CURRENT_TIMESTAMP` |  | Fecha y hora de creación (America/Mexico_City) |
 | 11 | `usuario_modificacion` | `int(10) unsigned` | Sí | NULL |  | Último usuario que modificó el registro (relación lógica con usuarios.id) |
 | 12 | `fecha_modificacion` | `datetime` | Sí | NULL |  | Fecha y hora de la última modificación |
-| 13 | `eliminado` | `tinyint(1)` | No | `0` |  | Borrado lógico: 1 = eliminada (solo si nunca se otorgó). Toda consulta filtra eliminado = 0 |
+| 13 | `eliminado` | `tinyint(1)` | No | `0` |  | Borrado lógico: 1 = eliminada por el superadmin (se retira de las vitrinas y los retos quedan sin parche). Toda consulta filtra eliminado = 0 |
 
 **Valores permitidos**
 
@@ -821,7 +821,7 @@ Directorio de motoclubs: solicitudes de alta y clubes aprobados por la administr
 | 48 | `fecha_creacion` | `datetime` | No | `CURRENT_TIMESTAMP` |  | Fecha y hora de la solicitud (America/Mexico_City) |
 | 49 | `usuario_modificacion` | `int(10) unsigned` | Sí | NULL |  | Último usuario que modificó el registro (relación lógica con usuarios.id) |
 | 50 | `fecha_modificacion` | `datetime` | Sí | NULL |  | Fecha y hora de la última modificación |
-| 51 | `eliminado` | `tinyint(1)` | No | `0` |  | Borrado lógico: 1 = eliminado. Toda consulta filtra eliminado = 0 |
+| 51 | `eliminado` | `tinyint(1)` | No | `0` |  | Borrado lógico: 1 = eliminado por el superadmin (sus integrantes quedan de baja y la liga se libera). Toda consulta filtra eliminado = 0 |
 
 **Valores permitidos**
 
@@ -935,7 +935,7 @@ Eventos y retos de ruta que publica el portal para ganar parches o insignias. P�
 | 22 | `fecha_creacion` | `datetime` | No | `CURRENT_TIMESTAMP` |  | Fecha y hora de creación (America/Mexico_City) |
 | 23 | `usuario_modificacion` | `int(10) unsigned` | Sí | NULL |  | Último usuario que modificó el registro (relación lógica con usuarios.id) |
 | 24 | `fecha_modificacion` | `datetime` | Sí | NULL |  | Fecha y hora de la última modificación |
-| 25 | `eliminado` | `tinyint(1)` | No | `0` |  | Borrado lógico: 1 = eliminado (solo borradores sin participaciones). Toda consulta filtra eliminado = 0 |
+| 25 | `eliminado` | `tinyint(1)` | No | `0` |  | Borrado lógico: 1 = eliminado por el superadmin (sus participaciones y parches otorgados también). Toda consulta filtra eliminado = 0 |
 
 **Valores permitidos**
 

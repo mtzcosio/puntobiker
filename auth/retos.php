@@ -44,8 +44,10 @@ switch ($accion) {
         redirigir('admin/reto.php?id=' . $id);
         // no break
     case 'eliminar':
-        $error = reto_eliminar($actor, $id);
-        flash($error === null ? 'exito' : 'error', $error ?? 'Borrador eliminado.');
+        $error = validar_confirmacion_eliminar($_POST['confirmar'] ?? null)
+            ? reto_eliminar($actor, $id)
+            : 'Escribe ' . VALIDAR_PALABRA_ELIMINAR . ' para confirmar la eliminación.';
+        flash($error === null ? 'exito' : 'error', $error ?? 'Evento o reto eliminado.');
         redirigir($error === null ? 'admin/retos.php' : 'admin/reto.php?id=' . $id);
         // no break
     default: // aprobar | rechazar

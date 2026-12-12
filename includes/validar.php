@@ -76,3 +76,12 @@ function validar_casilla(mixed $valor): bool
 {
     return $valor === '1' || $valor === 'on';
 }
+
+/** Palabra que se escribe para confirmar una eliminación definitiva. */
+const VALIDAR_PALABRA_ELIMINAR = 'ELIMINAR';
+
+/** ¿Escribió la palabra de confirmación (sin importar mayúsculas ni espacios a los lados)? */
+function validar_confirmacion_eliminar(mixed $valor): bool
+{
+    return is_string($valor) && mb_strtoupper(trim($valor)) === VALIDAR_PALABRA_ELIMINAR;
+}

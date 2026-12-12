@@ -66,9 +66,6 @@ pagina_inicio('Usuario: ' . $u['nombre'], ['zona' => 'admin', 'actual' => 'usuar
             <?php if ($u['totp_activado_en'] && !$esMismo): ?><?= boton_accion($id, 'restablecer_2fa', 'Restablecer 2FA', '¿Restablecer 2FA? Deberá configurarlo de nuevo.') ?><?php endif; ?>
             <?= boton_accion($id, 'cerrar_sesiones', 'Cerrar todas sus sesiones', '¿Cerrar todas las sesiones de esta cuenta?') ?>
         <?php endif; ?>
-        <?php if (Auth::tienePermiso('usuarios.eliminar') && !$esMismo): ?>
-            <?= boton_accion($id, 'eliminar', 'Eliminar', '¿Eliminar esta cuenta? Dejará de poder entrar.', 'boton-peligro') ?>
-        <?php endif; ?>
     </div>
 
     <?php if (Auth::tienePermiso('usuarios.editar') && !$esMismo): ?>
@@ -139,6 +136,14 @@ pagina_inicio('Usuario: ' . $u['nombre'], ['zona' => 'admin', 'actual' => 'usuar
         </table>
     </div>
 </section>
+<?php endif; ?>
+<?php if (Auth::tienePermiso('usuarios.eliminar') && !$esMismo && $gestionable): ?>
+    <?php $clubUsuario = motoclub_de_usuario($id); ?>
+    <?= bloque_eliminar(url('auth/usuarios.php'), $id, 'cuenta', (string) $u['nombre'], array_values(array_filter([
+        'La persona ya no podrá entrar y se cierran todas sus sesiones.',
+        $clubUsuario !== null ? 'Queda dada de baja en ' . $clubUsuario['nombre'] . ': su expediente se conserva en el club como integrante sin cuenta.' : null,
+        'El correo ' . $u['email'] . ' no se podrá volver a registrar.',
+    ]))) ?>
 <?php endif; ?>
 <?php
 pagina_fin();

@@ -129,9 +129,15 @@ try {
             $mensaje = 'Cuenta suspendida y sesiones cerradas.';
             break;
         case 'eliminar':
+            if (!validar_confirmacion_eliminar($_POST['confirmar'] ?? null)) {
+                $pdo->rollBack();
+                flash('error', 'Escribe ' . VALIDAR_PALABRA_ELIMINAR . ' para confirmar la eliminación.');
+                redirigir($detalle);
+            }
             $pdo->prepare('UPDATE usuarios SET eliminado = 1, usuario_modificacion = ?, fecha_modificacion = NOW() WHERE id = ?')->execute([$actorId, $id]);
             sesiones_revocar_todas($id);
-            $mensaje = 'Cuenta eliminada.';
+            $clubBaja = integrante_baja_por_cuenta_eliminada($id, $actor);
+            $mensaje = 'Cuenta eliminada.' . ($clubBaja !== null ? ' Quedó dada de baja en su motoclub (su expediente se conserva como integrante sin cuenta).' : '');
             break;
         case 'cambiar_rol':
             $pdo->prepare('UPDATE usuarios SET rol_id = ?, usuario_modificacion = ?, fecha_modificacion = NOW() WHERE id = ?')->execute([$rolNuevo['id'], $actorId, $id]);

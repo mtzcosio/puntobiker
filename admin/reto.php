@@ -9,7 +9,7 @@ require __DIR__ . '/../includes/bootstrap.php';
  * ?id=N&editar=1 lo edita.
  */
 
-Auth::requirePermiso('retos.gestionar');
+$actor = Auth::requirePermiso('retos.gestionar');
 
 $id = get_entero('id');
 $reto = $id > 0 ? reto_obtener($id) : null;
@@ -170,14 +170,6 @@ pagina_inicio($titulo, ['zona' => 'admin', 'actual' => 'retos', 'estilos' => $co
                     <button type="submit" class="boton boton-chico<?= $nuevo === 'publicado' ? '' : ' boton-secundario' ?>"><?= e($textos[$nuevo]) ?></button>
                 </form>
             <?php endforeach; ?>
-            <?php if ($reto['estatus'] === 'borrador' && $todas === []): ?>
-                <form method="post" action="<?= $accion ?>" class="formulario-en-linea" data-confirmar="¿Eliminar el borrador «<?= e($reto['titulo']) ?>»?">
-                    <?= csrf_campo() ?>
-                    <input type="hidden" name="accion" value="eliminar">
-                    <input type="hidden" name="id" value="<?= $id ?>">
-                    <button type="submit" class="boton boton-secundario boton-chico">Eliminar</button>
-                </form>
-            <?php endif; ?>
         </div>
     </section>
 
@@ -247,6 +239,16 @@ pagina_inicio($titulo, ['zona' => 'admin', 'actual' => 'retos', 'estilos' => $co
             </ul>
         <?php endif; ?>
     </section>
+    <?php if (reglas_es_superadmin($actor)): ?>
+        <?php $otorgadasReto = reto_numero_otorgadas($id); ?>
+        <?= bloque_eliminar(url('auth/retos.php'), $id, 'evento o reto', (string) $reto['titulo'], $todas === [] ? [
+            'Deja de mostrarse en el portal. No tiene participaciones.',
+        ] : [
+            'Deja de mostrarse en el portal y en el panel de los clubes.',
+            'Se eliminan sus ' . count($todas) . ' participación(es) y las fotos de evidencia se borran del disco.',
+            $otorgadasReto . ' parche(s) que otorgó se retiran de las vitrinas de los clubes e integrantes.',
+        ]) ?>
+    <?php endif; ?>
 <?php endif; ?>
 <?php
 pagina_fin($conMapa ? [LEAFLET_CDN] : []);

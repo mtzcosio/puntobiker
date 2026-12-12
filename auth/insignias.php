@@ -15,7 +15,9 @@ if ($accion === null) {
 $id = validar_entero($_POST['id'] ?? '0', 0) ?? 0;
 
 if ($accion === 'eliminar') {
-    $error = insignia_eliminar($actor, $id);
+    $error = validar_confirmacion_eliminar($_POST['confirmar'] ?? null)
+        ? insignia_eliminar($actor, $id)
+        : 'Escribe ' . VALIDAR_PALABRA_ELIMINAR . ' para confirmar la eliminación.';
     flash($error === null ? 'exito' : 'error', $error ?? 'Parche eliminado.');
     redirigir($error === null ? 'admin/insignias.php' : 'admin/insignias.php?id=' . $id);
 }

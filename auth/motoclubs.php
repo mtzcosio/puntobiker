@@ -15,6 +15,7 @@ const ACCIONES_MOTOCLUBS = [
     'reactivar' => 'motoclubs.gestionar',
     'editar' => 'motoclubs.gestionar',
     'liga' => 'motoclubs.gestionar',
+    'eliminar' => 'motoclubs.gestionar',
 ];
 
 $regresoSolicitud = 'app/motoclub.php';
@@ -79,6 +80,16 @@ switch ($accion) {
     case 'reactivar':
         $error = motoclub_cambiar_estatus($id, $actor, 'activo');
         $exito = 'Motoclub reactivado.';
+        break;
+    case 'eliminar':
+        $error = validar_confirmacion_eliminar($_POST['confirmar'] ?? null)
+            ? motoclub_eliminar($id, $actor)
+            : 'Escribe ' . VALIDAR_PALABRA_ELIMINAR . ' para confirmar la eliminación.';
+        if ($error === null) {
+            flash('exito', 'Motoclub «' . $club['nombre'] . '» eliminado. Sus integrantes quedaron libres y su ficha dejó de publicarse.');
+            redirigir('admin/motoclubs.php');
+        }
+        $exito = '';
         break;
     case 'liga':
         $error = motoclub_cambiar_slug($id, $actor, post_texto('slug'));

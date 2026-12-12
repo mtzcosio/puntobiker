@@ -120,7 +120,7 @@ prueba_bd('Participación por integrante: inscribir, evidencia cifrada, aprobar,
     $st->execute([$p['id']]);
     afirmar_igual(1, (int) $st->fetchColumn(), 'se reactiva la misma fila');
     afirmar_igual(1, count(insignia_de_integrante((int) $integrante['id'])));
-    afirmar(insignia_eliminar($super, (int) $insignia['id']) !== null, 'un parche otorgado no se elimina');
+    afirmar(insignia_eliminar($miembro, (int) $insignia['id']) !== null, 'solo el superadmin elimina parches');
     moto_foto_borrar((string) $p['evidencia']);
 });
 
@@ -149,7 +149,7 @@ prueba_bd('Retos: estatus, inscripción cerrada, retiro y borrado de borradores'
     $super = crear_usuario_prueba('superadmin');
     [$reto] = prueba_reto_publicado($super);
     afirmar(reto_cambiar_estatus($super, (int) $reto['id'], 'borrador') !== null, 'publicado no vuelve a borrador');
-    afirmar(reto_eliminar($super, (int) $reto['id']) !== null, 'publicado no se elimina');
+    afirmar(reto_eliminar(crear_usuario_prueba('admin'), (int) $reto['id']) !== null, 'solo el superadmin elimina retos');
     [$club, , $miembro] = prueba_emergencia_club();
     $r = reto_inscribir($miembro, $club, $reto);
     $p = reto_participacion_de_club($r['id'], (int) $club['id']);

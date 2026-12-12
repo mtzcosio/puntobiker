@@ -314,7 +314,7 @@ CREATE TABLE IF NOT EXISTS motoclubs (
     fecha_creacion DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT 'Fecha y hora de la solicitud (America/Mexico_City)',
     usuario_modificacion INT UNSIGNED NULL COMMENT 'Último usuario que modificó el registro (relación lógica con usuarios.id)',
     fecha_modificacion DATETIME NULL COMMENT 'Fecha y hora de la última modificación',
-    eliminado TINYINT(1) NOT NULL DEFAULT 0 COMMENT 'Borrado lógico: 1 = eliminado. Toda consulta filtra eliminado = 0',
+    eliminado TINYINT(1) NOT NULL DEFAULT 0 COMMENT 'Borrado lógico: 1 = eliminado por el superadmin (sus integrantes quedan de baja y la liga se libera). Toda consulta filtra eliminado = 0',
     PRIMARY KEY (id),
     KEY ix_motoclubs_estatus (estatus, eliminado),
     KEY ix_motoclubs_ubicacion (pais, estado),
@@ -531,7 +531,7 @@ CREATE TABLE IF NOT EXISTS insignias (
     fecha_creacion DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT 'Fecha y hora de creación (America/Mexico_City)',
     usuario_modificacion INT UNSIGNED NULL COMMENT 'Último usuario que modificó el registro (relación lógica con usuarios.id)',
     fecha_modificacion DATETIME NULL COMMENT 'Fecha y hora de la última modificación',
-    eliminado TINYINT(1) NOT NULL DEFAULT 0 COMMENT 'Borrado lógico: 1 = eliminada (solo si nunca se otorgó). Toda consulta filtra eliminado = 0',
+    eliminado TINYINT(1) NOT NULL DEFAULT 0 COMMENT 'Borrado lógico: 1 = eliminada por el superadmin (se retira de las vitrinas y los retos quedan sin parche). Toda consulta filtra eliminado = 0',
     PRIMARY KEY (id),
     KEY ix_insignias_eliminado (eliminado, nombre)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='Catálogo de parches e insignias que se ganan en eventos y retos de ruta. Públicos. Maestra';
@@ -561,7 +561,7 @@ CREATE TABLE IF NOT EXISTS retos (
     fecha_creacion DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT 'Fecha y hora de creación (America/Mexico_City)',
     usuario_modificacion INT UNSIGNED NULL COMMENT 'Último usuario que modificó el registro (relación lógica con usuarios.id)',
     fecha_modificacion DATETIME NULL COMMENT 'Fecha y hora de la última modificación',
-    eliminado TINYINT(1) NOT NULL DEFAULT 0 COMMENT 'Borrado lógico: 1 = eliminado (solo borradores sin participaciones). Toda consulta filtra eliminado = 0',
+    eliminado TINYINT(1) NOT NULL DEFAULT 0 COMMENT 'Borrado lógico: 1 = eliminado por el superadmin (sus participaciones y parches otorgados también). Toda consulta filtra eliminado = 0',
     PRIMARY KEY (id),
     KEY ix_retos_estatus (estatus, eliminado, inicio),
     KEY ix_retos_insignia (insignia_id),
