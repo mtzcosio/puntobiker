@@ -193,6 +193,10 @@ function totp_verificar_usuario(array $usuario, string $codigo): ?string
     if (preg_match('/^\d{6}$/', $limpio)) {
         $secreto = totp_secreto_usuario($usuario);
         if ($secreto === null) {
+            if ((string) ($usuario['totp_secreto_cifrado'] ?? '') !== '') {
+                // No es un código mal escrito: el secreto existe pero esta APP_CLAVE (o falta de sodium) no lo abre.
+                error_log('[2fa] No se puede descifrar el secreto 2FA del usuario #' . $id . ': APP_CLAVE distinta a la que lo cifró o sodium no cargado. Revisa con php database/diagnostico.php');
+            }
             return null;
         }
         $ultimo = isset($usuario['totp_ultimo_paso']) ? (int) $usuario['totp_ultimo_paso'] : null;
