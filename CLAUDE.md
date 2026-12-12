@@ -31,7 +31,7 @@ database/
   esquema.php              aplica schema + migraciones y analiza schema.sql (lo usan setup, migraciones y pruebas)
   diccionario.php          genera diccionario_datos.md + esquema_bd.drawio desde information_schema
   diccionario_datos.md     diccionario de datos (GENERADO)   esquema_bd.drawio  diagrama ER (GENERADO)
-  setup_schema.php  create_admin.php  generar_clave.php  limpiar.php   ← solo CLI (404 por web)
+  setup_schema.php  create_admin.php  generar_clave.php  limpiar.php  diagnostico.php   ← solo CLI (404 por web)
 includes/
   bootstrap.php            arranque común: carga todo, manejador global de errores, sesión
   seguridad.php            sesión, CSRF, flash, redirigir(), post_exigir(), límite de intentos, IP hash
@@ -77,6 +77,7 @@ php database/generar_clave.php --escribir    # APP_CLAVE (respáldala: sin ella 
 php database/setup_schema.php                # crea BD, tablas y semilla (idempotente)
 php database/create_admin.php "Nombre" correo@dominio "contraseña"   # primer superadmin
 php database/limpiar.php                     # cron diario
+php database/diagnostico.php [--enviar=correo]  # revisa entorno, APP_CLAVE (huella), secretos, reloj del 2FA y SMTP sin mostrar secretos
 php database/diccionario.php                 # regenera diccionario_datos.md y esquema_bd.drawio desde la BD
 php tests/run.php                            # exit 0 = todo pasa (usa DB_NOMBRE_PRUEBAS: BORRA y recrea sus tablas)
 ```
