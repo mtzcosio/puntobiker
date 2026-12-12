@@ -171,6 +171,12 @@ function totp_respaldo_restantes(int $usuarioId): int
     return (int) $st->fetchColumn();
 }
 
+/** ¿El usuario tiene 2FA pero este servidor no puede leer su secreto? (configuración del cifrado, no un código mal escrito) */
+function totp_secreto_ilegible(array $usuario): bool
+{
+    return (string) ($usuario['totp_secreto_cifrado'] ?? '') !== '' && !empty($usuario['totp_activado_en']) && totp_secreto_usuario($usuario) === null;
+}
+
 /** Secreto TOTP descifrado de un usuario (o null). */
 function totp_secreto_usuario(array $usuario): ?string
 {
@@ -195,7 +201,7 @@ function totp_verificar_usuario(array $usuario, string $codigo): ?string
         if ($secreto === null) {
             if ((string) ($usuario['totp_secreto_cifrado'] ?? '') !== '') {
                 // No es un código mal escrito: el secreto existe pero esta APP_CLAVE (o falta de sodium) no lo abre.
-                error_log('[2fa] No se puede descifrar el secreto 2FA del usuario #' . $id . ': APP_CLAVE distinta a la que lo cifró o sodium no cargado. Revisa con php database/diagnostico.php');
+                error_log('[2fa] No se puede descifrar el secreto 2FA del usuario #' . $id . ': ' . cifrado_problema() . '. Revisa con php database/diagnostico.php');
             }
             return null;
         }

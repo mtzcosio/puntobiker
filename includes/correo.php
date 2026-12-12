@@ -68,6 +68,10 @@ function correo_enviar(string $para, string $asunto, string $html, string $etiqu
         'usuario' => configuracion_valor('smtp.usuario'),
         'contrasena' => (string) configuracion_secreto('smtp.contrasena'),
     ];
+    if ($cfg['usuario'] !== '' && $cfg['contrasena'] === '') {
+        error_log('[correo] No se puede leer la contraseña SMTP guardada: ' . cifrado_problema() . '. No enviado: "' . $asunto . '"');
+        return false;
+    }
     try {
         smtp_enviar($cfg, $remitente, correo_limpiar_cabecera(configuracion_valor('smtp.remitente_nombre', 'Puntobiker')), $para, $asunto, correo_maquetar($html, $asunto, $etiqueta), correo_texto_plano($html));
         return true;

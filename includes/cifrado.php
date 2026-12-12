@@ -81,6 +81,22 @@ function cifrado_descifrar(string $paquete): ?string
     return $texto === false ? null : $texto;
 }
 
+/**
+ * Por qué no se puede descifrar, para la bitácora (sin secretos): falta sodium, falta la clave,
+ * o la clave es otra (se da su huella corta para compararla con la de diagnostico.php).
+ */
+function cifrado_problema(): string
+{
+    if (!cifrado_sodium_cargado()) {
+        return 'la extensión sodium no está cargada en este PHP';
+    }
+    $clave = cifrado_clave();
+    if ($clave === null) {
+        return 'APP_CLAVE falta o no es válida en database/.env';
+    }
+    return 'APP_CLAVE distinta a la que cifró el dato (huella de la clave actual: ' . substr(hash('sha256', 'puntobiker-huella:' . $clave), 0, 12) . ')';
+}
+
 /** Para la UI: "••••1234". Nunca muestra el secreto completo. */
 function cifrado_enmascarar(string $secreto): string
 {

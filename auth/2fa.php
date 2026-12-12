@@ -32,7 +32,9 @@ $metodo = totp_verificar_usuario($usuario, post_texto('codigo'));
 if ($metodo === null) {
     limite_fallo('2fa', $identificador);
     auditoria_registrar('2fa_fallido', 'usuarios', $uid, null, null, $uid);
-    flash('error', 'Código incorrecto.');
+    flash('error', totp_secreto_ilegible($usuario)
+        ? 'El servidor no pudo leer tu verificación en dos pasos por un problema de configuración del cifrado (no es tu código). Avisa a la administración del portal.'
+        : 'Código incorrecto.');
     redirigir('2fa.php');
 }
 
