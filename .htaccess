@@ -1,0 +1,69 @@
+# Puntobiker — endurecimiento de Apache (2.4) / LiteSpeed (Hostinger)
+
+Options -Indexes -MultiViews
+DirectoryIndex index.php
+ServerSignature Off
+AddDefaultCharset UTF-8
+
+# Páginas de error propias
+ErrorDocument 403 /error.php?c=403
+ErrorDocument 404 /error.php?c=404
+ErrorDocument 500 /error.php?c=500
+# NOTA: si el proyecto vive en una subcarpeta (p. ej. http://localhost/Puntobiker),
+# cambia las tres líneas anteriores a /Puntobiker/error.php?c=...
+
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+
+    # --- Solo producción: forzar HTTPS y quitar www (301) ---
+    # Se activan automáticamente para puntobiker.com; en localhost no aplican.
+    RewriteCond %{HTTP_HOST} ^www\.(puntobiker\.com)$ [NC]
+    RewriteRule ^ https://%1%{REQUEST_URI} [R=301,L]
+    RewriteCond %{HTTP_HOST} ^puntobiker\.com$ [NC]
+    RewriteCond %{HTTPS} !=on
+    RewriteCond %{HTTP:X-Forwarded-Proto} !=https
+    RewriteRule ^ https://%{HTTP_HOST}%{REQUEST_URI} [R=301,L]
+
+    # --- Carpetas internas: sin acceso web ---
+    RewriteRule ^(database|includes|tests|storage|app/Core)(/|$) - [R=404,L,NC]
+
+    # --- Archivos ocultos (.env, .git, .htaccess…) ---
+    RewriteRule (^|/)\. - [R=404,L]
+
+    # --- Parciales de vistas (empiezan con "_") ---
+    RewriteRule (^|/)_[^/]*\.php$ - [R=404,L]
+
+    # --- Favicon: /favicon.ico lo sirve favicon.php (el subido o el predeterminado) ---
+    RewriteRule ^favicon\.ico$ favicon.php [L]
+
+    # --- QR de emergencia del casco o la pulsera: /e/CODIGO → emergencia.php?c=CODIGO ---
+    RewriteRule ^e/([a-z0-9]{12})/?$ emergencia.php?c=$1 [L,NC]
+
+    # --- Ficha pública del motoclub: /JAMC_BIKERS → club.php?c=JAMC_BIKERS ---
+    # Solo un segmento sin punto y que no sea archivo ni carpeta real; club.php
+    # valida la liga (y las reservadas) y responde 404 si no existe.
+    RewriteCond %{REQUEST_FILENAME} !-f
+    RewriteCond %{REQUEST_FILENAME} !-d
+    RewriteRule ^([A-Za-z0-9][A-Za-z0-9_-]{2,59})/?$ club.php?c=$1 [L]
+</IfModule>
+
+# Archivos que nunca se sirven (también si falta mod_rewrite)
+<FilesMatch "(^\.|\.(sql|md|bak|log|ini|env|txt|sh|dist|example|lock|json|yml|yaml)$)">
+    Require all denied
+</FilesMatch>
+
+<IfModule mod_headers.c>
+    Header always set X-Content-Type-Options "nosniff"
+    Header always set Referrer-Policy "strict-origin-when-cross-origin"
+    Header always set X-Frame-Options "DENY"
+    Header always unset X-Powered-By
+    Header unset X-Powered-By
+</IfModule>
+
+<IfModule mod_php.c>
+    php_flag display_errors Off
+    php_flag expose_php Off
+    php_flag session.use_strict_mode On
+    php_flag session.use_only_cookies On
+    php_flag session.cookie_httponly On
+</IfModule>

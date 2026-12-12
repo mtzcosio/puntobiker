@@ -1,0 +1,28 @@
+# Secretos
+.env
+database/.env
+
+# Subidas de usuarios (se conserva la protección de la carpeta)
+assets/uploads/*
+!assets/uploads/.htaccess
+!assets/uploads/index.html
+
+# Documentos privados de los expedientes (cifrados)
+storage/expedientes/
+
+# Logs y temporales
+storage/logs/*
+!storage/logs/.gitkeep
+*.log
+*.tmp
+*.bak
+*.swp
+.DS_Store
+Thumbs.db
+
+# Editores
+.vscode/
+.idea/
+
+# Maqueta de referencia del diseño (datos ficticios; el .htaccess no la bloquea): no va al servidor
+portal_motoclubs_ui_ejemplo/

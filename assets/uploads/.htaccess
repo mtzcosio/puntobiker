@@ -1,0 +1,19 @@
+# Subidas: jamás ejecutar código.
+Options -Indexes -ExecCGI
+RemoveHandler .php .phtml .php3 .php4 .php5 .php7 .php8 .phar .pl .py .cgi .sh
+RemoveType .php .phtml .php3 .php4 .php5 .php7 .php8 .phar
+<IfModule mod_php.c>
+    php_flag engine off
+</IfModule>
+<FilesMatch "\.(php\d?|phtml|phar|pl|py|cgi|sh|html?|svg|js)$">
+    Require all denied
+</FilesMatch>
+# Imágenes en línea; documentos solo como descarga (el nombre original lo
+# entrega archivo.php?id=N). Todo con CSP sandbox y sin "adivinar" el tipo.
+<IfModule mod_headers.c>
+    Header set X-Content-Type-Options "nosniff"
+    Header set Content-Security-Policy "default-src 'none'; img-src 'self'; style-src 'none'; sandbox"
+    <FilesMatch "\.(pdf|docx|xlsx|pptx|csv)$">
+        Header set Content-Disposition "attachment"
+    </FilesMatch>
+</IfModule>
